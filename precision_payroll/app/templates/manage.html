@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}HR &amp; Payroll Management — Precision Tracking{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>HR &amp; Payroll Management</h1>
+    <p class="muted">Create employee accounts, update salaries and allowances, process monthly payroll, and review staff records</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Create Employee Account</h2>
+  <form method="POST" action="{{ url_for('create_employee') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="staff_no">Employee / Staff No</label>
+        <input type="text" id="staff_no" name="staff_no" placeholder="PT018" required />
+      </div>
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" required />
+      </div>
+      <div class="form-group">
+        <label for="department">Department</label>
+        <input type="text" id="department" name="department" placeholder="Control Centre" required />
+      </div>
+      <div class="form-group">
+        <label for="job_title">Job Title</label>
+        <input type="text" id="job_title" name="job_title" placeholder="Tag Operator" required />
+      </div>
+      <div class="form-group">
+        <label for="role">System Role</label>
+        <select id="role" name="role">
+          <option value="employee">Employee</option>
+          <option value="hr">HR</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="basic_salary">Basic Salary (KSh)</label>
+        <input type="number" step="0.01" min="0" id="basic_salary" name="basic_salary" required />
+      </div>
+      <div class="form-group">
+        <label for="allowances">Allowances (KSh)</label>
+        <input type="number" step="0.01" min="0" id="allowances" name="allowances" value="0.00" />
+      </div>
+      <div class="form-group">
+        <label for="temp_password">Temporary Password</label>
+        <input type="password" id="temp_password" name="temp_password" required />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Create Account</button>
+  </form>
+</div>
+
+{% if employees %}
+<div class="card" id="editEmployeeCard" style="display: none;">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Edit Employee Record</h2>
+  <form method="POST" action="{{ url_for('edit_employee') }}">
+    <input type="hidden" id="edit_employee_id" name="employee_id" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="edit_staff_no">Employee / Staff No</label>
+        <input type="text" id="edit_staff_no" name="staff_no" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_full_name">Full Name</label>
+        <input type="text" id="edit_full_name" name="full_name" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_department">Department</label>
+        <input type="text" id="edit_department" name="department" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_job_title">Job Title</label>
+        <input type="text" id="edit_job_title" name="job_title" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_role">System Role</label>
+        <select id="edit_role" name="role">
+          <option value="employee">Employee</option>
+          <option value="hr">HR</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="edit_emp_basic_salary">Basic Salary (KSh)</label>
+        <input type="number" step="0.01" min="0" id="edit_emp_basic_salary" name="basic_salary" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_emp_allowances">Allowances (KSh)</label>
+        <input type="number" step="0.01" min="0" id="edit_emp_allowances" name="allowances" required />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Changes</button>
+    <button type="button" class="btn" onclick="document.getElementById('editEmployeeCard').style.display='none';">Cancel</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Update Employee Salary &amp; Allowances</h2>
+  <form method="POST" action="{{ url_for('update_employee_salary') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="salary_employee_id">Employee</label>
+        <select id="salary_employee_id" name="employee_id" required>
+          {% for emp in employees %}
+            <option value="{{ emp.id }}">
+              {{ emp.staff_no }} — {{ emp.full_name }} (Basic: {{ "{:,.2f}".format(emp.basic_salary or 0) }}, Allow: {{ "{:,.2f}".format(emp.allowances or 0) }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="edit_basic_salary">Basic Salary (KSh)</label>
+        <input type="number" step="0.01" min="0" id="edit_basic_salary" name="basic_salary" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_allowances">Allowances (KSh)</label>
+        <input type="number" step="0.01" min="0" id="edit_allowances" name="allowances" value="0.00" />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Update Salary</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card card-accent-red">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Generate Monthly Payslips</h2>
+  <p class="muted" style="margin-bottom: 0.85rem;">Calculates 6% NSSF (Tier I &amp; II), 2.75% SHA, and PAYE (&gt; KSh 24,000 taxable pay) and outputs A4 PDF payslips.</p>
+  <form method="POST" action="{{ url_for('generate_monthly_payslips') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="pay_month">Pay Month</label>
+        <select id="pay_month" name="pay_month" required>
+          <option value="1">January (1)</option>
+          <option value="2">February (2)</option>
+          <option value="3">March (3)</option>
+          <option value="4">April (4)</option>
+          <option value="5">May (5)</option>
+          <option value="6">June (6)</option>
+          <option value="7">July (7)</option>
+          <option value="8">August (8)</option>
+          <option value="9">September (9)</option>
+          <option value="10">October (10)</option>
+          <option value="11">November (11)</option>
+          <option value="12" selected>December (12)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="pay_year">Year</label>
+        <input type="number" min="2024" max="2100" id="pay_year" name="pay_year" value="2026" required />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-danger">Generate A4 PDF Payslips</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Download All Payslips (ZIP)</h2>
+  <form method="GET" action="{{ url_for('download_all_payslips_zip') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="zip_month">Pay Month</label>
+        <select id="zip_month" name="pay_month" required>
+          <option value="1">January (1)</option>
+          <option value="2">February (2)</option>
+          <option value="3">March (3)</option>
+          <option value="4">April (4)</option>
+          <option value="5">May (5)</option>
+          <option value="6">June (6)</option>
+          <option value="7">July (7)</option>
+          <option value="8">August (8)</option>
+          <option value="9">September (9)</option>
+          <option value="10">October (10)</option>
+          <option value="11">November (11)</option>
+          <option value="12" selected>December (12)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="zip_year">Year</label>
+        <input type="number" min="2024" max="2100" id="zip_year" name="pay_year" value="2026" required />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Download All Payslips (.ZIP)</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Clock-In &amp; Absentees Download (CSV)</h2>
+  <p class="muted" style="margin-bottom: 0.85rem;">Exports all active staff for the selected date and flags anyone with no clock-in entry as <strong>Never Clocked In</strong>.</p>
+  <form method="GET" action="{{ url_for('export_attendance_csv') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="report_date">Date</label>
+        <input type="date" id="report_date" name="report_date" value="2026-12-08" required />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Download Clock-In Report (.CSV)</button>
+  </form>
+</div>
+
+{% if employees %}
+<div class="card">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Active Staff Directory ({{ employees|length }})</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Staff No</th>
+          <th>Full Name</th>
+          <th>Department</th>
+          <th>Job Title</th>
+          <th>Role</th>
+          <th>Basic Salary (KSh)</th>
+          <th>Allowances (KSh)</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in employees %}
+        <tr>
+          <td><strong>{{ emp.staff_no }}</strong></td>
+          <td>{{ emp.full_name }}</td>
+          <td>{{ emp.department }}</td>
+          <td>{{ emp.job_title }}</td>
+          <td><span class="badge">{{ emp.role|upper }}</span></td>
+          <td>{{ "{:,.2f}".format(emp.basic_salary or 0) }}</td>
+          <td>{{ "{:,.2f}".format(emp.allowances or 0) }}</td>
+          <td>
+            <button
+              type="button"
+              class="btn"
+              data-id="{{ emp.id }}"
+              data-staff="{{ emp.staff_no }}"
+              data-name="{{ emp.full_name|e }}"
+              data-dept="{{ emp.department|e }}"
+              data-title="{{ emp.job_title|e }}"
+              data-role="{{ emp.role }}"
+              data-basic="{{ emp.basic_salary or 0 }}"
+              data-allow="{{ emp.allowances or 0 }}"
+              onclick="openEditEmployee(this)"
+            >Edit</button>
+            <form method="POST" action="{{ url_for('delete_employee', employee_id=emp.id) }}" style="display:inline;" onsubmit="return confirm('Deactivate {{ emp.full_name|e }}?');">
+              <button type="submit" class="btn btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function openEditEmployee(btn) {
+  const card = document.getElementById("editEmployeeCard");
+  card.style.display = "block";
+  document.getElementById("edit_employee_id").value = btn.dataset.id;
+  document.getElementById("edit_staff_no").value = btn.dataset.staff;
+  document.getElementById("edit_full_name").value = btn.dataset.name;
+  document.getElementById("edit_department").value = btn.dataset.dept;
+  document.getElementById("edit_job_title").value = btn.dataset.title;
+  document.getElementById("edit_role").value = btn.dataset.role;
+  document.getElementById("edit_emp_basic_salary").value = btn.dataset.basic;
+  document.getElementById("edit_emp_allowances").value = btn.dataset.allow;
+  card.scrollIntoView({ behavior: "smooth" });
+}
+</script>
+{% endif %}
+{% endblock %}

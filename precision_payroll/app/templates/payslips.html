@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}My Payslips — Precision Tracking{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Payslips</h1>
+    <p class="muted">Complete monthly payslip archive for {{ user.full_name }} ({{ user.staff_no }})</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Year</th>
+          <th>Month</th>
+          <th>Gross Pay (KSh)</th>
+          <th>NSSF Tier I &amp; II (6%)</th>
+          <th>SHA (2.75%)</th>
+          <th>Taxable Pay</th>
+          <th>PAYE</th>
+          <th>Total Deductions</th>
+          <th>Net Pay (KSh)</th>
+          <th>Download</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payslips %}
+        {% set gross = (p.gross_pay or 0)|float %}
+        {% set nssf_val = (p.nssf if p.nssf is defined and p.nssf is not none else (p.nssf_total if p.nssf_total is defined and p.nssf_total is not none else 0))|float %}
+        {% set sha_val = (p.sha if p.sha is defined and p.sha is not none else 0)|float %}
+        {% set taxable_val = (p.taxable_pay if p.taxable_pay is defined and p.taxable_pay is not none else (gross - nssf_val - sha_val))|float %}
+        {% set paye_val = (p.paye if p.paye is defined and p.paye is not none else 0)|float %}
+        {% set total_ded_val = (p.deductions if p.deductions is defined and p.deductions is not none else (p.total_deductions if p.total_deductions is defined and p.total_deductions is not none else 0))|float %}
+        <tr>
+          <td>{{ p.pay_year }}</td>
+          <td>{{ p.month_name }}</td>
+          <td>{{ "{:,.2f}".format(gross) }}</td>
+          <td>{{ "{:,.2f}".format(nssf_val) }}</td>
+          <td>{{ "{:,.2f}".format(sha_val) }}</td>
+          <td>{{ "{:,.2f}".format(taxable_val) }}</td>
+          <td>{{ "{:,.2f}".format(paye_val) }}</td>
+          <td>{{ "{:,.2f}".format(total_ded_val) }}</td>
+          <td><strong>{{ "{:,.2f}".format((p.net_pay or 0)|float) }}</strong></td>
+          <td><a href="{{ url_for('download_payslip', payslip_id=p.id) }}" class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;">Download PDF</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="muted">No payslips found in your history.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

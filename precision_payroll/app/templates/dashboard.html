@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Precision Tracking{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome back, {{ user.full_name }}</h1>
+    <p class="muted">{{ user.job_title }} &bull; {{ user.department }} &bull; Staff No: {{ user.staff_no }}</p>
+  </div>
+  <div class="action-group">
+    <button type="button" id="clockInBtn" class="btn btn-primary">Clock In (Work Location)</button>
+    <button type="button" id="clockOutBtn" class="btn btn-outline">Clock Out</button>
+  </div>
+</div>
+
+<p id="geoStatus" class="muted" style="margin-bottom: 1rem;"></p>
+
+<div class="stats-grid">
+  <div class="stat-box">
+    <div class="stat-label">Latest Net Pay</div>
+    <div class="stat-value">KSh {{ "{:,.2f}".format(latest_net_pay or 0) }}</div>
+  </div>
+  <div class="stat-box red">
+    <div class="stat-label">Leave Balance</div>
+    <div class="stat-value">{{ leave_balance }} Days</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Today's Attendance</div>
+    <div class="stat-value" id="todayAttendanceValue" style="font-size: 1rem;">{{ attendance_status or "Not Clocked In" }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="font-size: 1.1rem; color: var(--pt-navy); margin-bottom: 0.85rem;">Recent Monthly Payslips</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Pay Period</th>
+          <th>Net Pay (KSh)</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in recent_payslips %}
+        <tr>
+          <td>{{ p.period_label }}</td>
+          <td>{{ "{:,.2f}".format(p.net_pay) }}</td>
+          <td><span class="badge badge-ok">Available</span></td>
+          <td><a href="{{ url_for('download_payslip', payslip_id=p.id) }}" class="btn btn-primary" style="padding: 0.3rem 0.7rem; font-size: 0.82rem;">Download PDF</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">No payslips published yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function setAttendanceButtonsDisabled(disabled) {
+  document.getElementById("clockInBtn").disabled = disabled;
+  document.getElementById("clockOutBtn").disabled = disabled;
+}
+
+function sendAttendance(endpoint, label) {
+  const statusEl = document.getElementById("geoStatus");
+  const todayEl = document.getElementById("todayAttendanceValue");
+
+  if (!navigator.geolocation) {
+    statusEl.textContent = "Geolocation is not supported by this browser.";
+    return;
+  }
+
+  setAttendanceButtonsDisabled(true);
+  statusEl.textContent = "Checking your current location for " + label + "...";
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const payload = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy
+        };
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        const msg = data.message || (label + " recorded.");
+        statusEl.textContent = msg;
+
+        if (todayEl) {
+          if (endpoint.includes("clock-in")) {
+            todayEl.textContent = data.status === "on_site" ? "Clocked In (on site)" : "Clocked In (outside location)";
+          } else if (endpoint.includes("clock-out")) {
+            todayEl.textContent = "Clocked Out Today";
+          }
+        }
+      } catch (err) {
+        statusEl.textContent = "Could not reach the server to record " + label + ".";
+      } finally {
+        setAttendanceButtonsDisabled(false);
+      }
+    },
+    (err) => {
+      statusEl.textContent = "Location unavailable (" + (err.message || "permission denied") + "). Enable location access to clock in on-site.";
+      setAttendanceButtonsDisabled(false);
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+document.getElementById("clockInBtn").addEventListener("click", () => sendAttendance("/attendance/clock-in", "Clock In"));
+document.getElementById("clockOutBtn").addEventListener("click", () => sendAttendance("/attendance/clock-out", "Clock Out"));
+</script>
+{% endblock %}

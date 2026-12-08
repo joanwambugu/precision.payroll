@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Login — Precision Tracking{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="card">
+    <h1 style="font-size: 1.35rem; color: var(--pt-navy); margin-bottom: 0.35rem;">Employee &amp; Staff Login</h1>
+    <p class="muted" style="margin-bottom: 1.25rem;">Sign in with your employee/staff number and password.</p>
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label for="staff_no">Employee / Staff Number</label>
+        <input type="text" id="staff_no" name="staff_no" placeholder="e.g. PT001" required autofocus />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter your password" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

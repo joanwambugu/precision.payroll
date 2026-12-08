@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Precision Tracking Portal{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="app-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="brand-box" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('login') }}">
+          <span class="logo-frame">
+            <img src="{{ url_for('static', filename='img/precision_logo.png') }}" alt="Precision Tracking Logo" class="brand-logo" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">
+              <span class="blue">PRECISION</span> <span class="red">TRACKING</span>
+            </span>
+            <span class="brand-tagline">ANYWHERE. ANYTIME. IN REAL TIME</span>
+          </span>
+        </a>
+      </div>
+
+      {% if current_user.is_authenticated %}
+      <nav class="nav-links">
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('payslips') }}">My Payslips</a>
+        {% if current_user.role in ['hr', 'admin'] %}
+        <a href="{{ url_for('manage') }}">HR &amp; Payroll</a>
+        {% endif %}
+        <a href="{{ url_for('change_password') }}">Change Password</a>
+        <span class="user-chip">{{ current_user.staff_no }} &bull; {{ current_user.full_name }}</span>
+        <a href="{{ url_for('logout') }}" class="btn btn-danger nav-logout">Logout</a>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert {% if category == 'error' %}alert-error{% endif %}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>PRECISION TRACKING</strong>
+        <span class="footer-motto">ANYWHERE. ANYTIME. IN REAL TIME</span>
+      </div>
+      <div class="footer-meta">
+        <span>Employee Self-Service &amp; Payroll Portal</span>
+        <span>&copy; 2026 Precision Tracking</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
